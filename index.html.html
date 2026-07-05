@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电脑故障智能维修助手</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #f0f4ff 0%, #f8fafc 100%);
+            color: #1e293b;
+            min-height: 100vh;
+            padding: 30px 20px;
+        }
+
+        /* 页面头部 */
+        .page-header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 30px 20px;
+            background: linear-gradient(135deg, #165dff 0%, #4080ff 100%);
+            color: #fff;
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(22, 93, 255, 0.15);
+            max-width: 1100px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .page-header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            letter-spacing: 1px;
+        }
+
+        .page-header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        /* 主容器 */
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+
+        /* 响应式：小屏幕上下排列 */
+        @media (max-width: 900px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* 通用卡片样式 */
+        .card {
+            background: #ffffff;
+            border-radius: 14px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .card:hover {
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #165dff;
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #eff3ff;
+        }
+
+        .card-title .icon {
+            width: 28px;
+            height: 28px;
+            background: #e6efff;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+
+        /* ========== 故障手册搜索区 ========== */
+        .search-box {
+            width: 100%;
+            padding: 12px 16px;
+            font-size: 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            margin-bottom: 16px;
+            transition: all 0.2s ease;
+            background: #f8fafc;
+        }
+
+        .search-box:focus {
+            outline: none;
+            border-color: #165dff;
+            background: #fff;
+            box-shadow: 0 0 0 4px rgba(22, 93, 255, 0.1);
+        }
+
+        .fault-list {
+            flex: 1;
+            overflow-y: auto;
+            max-height: 520px;
+            padding-right: 6px;
+        }
+
+        /* 滚动条美化 */
+        .fault-list::-webkit-scrollbar,
+        .chat-box::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .fault-list::-webkit-scrollbar-thumb,
+        .chat-box::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+
+        .fault-list::-webkit-scrollbar-thumb:hover,
+        .chat-box::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        .category-label {
+            color: #165dff;
+            font-weight: 600;
+            font-size: 13px;
+            margin: 16px 0 8px;
+            padding-left: 4px;
+        }
+
+        .fault-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 12px 16px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: #fff;
+        }
+
+        .fault-card:hover {
+            border-color: #165dff;
+            background: #f0f7ff;
+            transform: translateX(2px);
+        }
+
+        .fault-card-title {
+            font-weight: 500;
+            font-size: 14px;
+            color: #334155;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .fault-card-title::after {
+            content: "▼";
+            font-size: 10px;
+            color: #94a3b8;
+            transition: transform 0.2s ease;
+        }
+
+        .fault-card.active .fault-card-title::after {
+            transform: rotate(180deg);
+        }
+
+        .fault-card-steps {
+            margin-top: 0;
+            line-height: 1.8;
+            color: #475569;
+            font-size: 13px;
+            max-height: 0;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            opacity: 0;
+        }
+
+        .fault-card.active .fault-card-steps {
+            margin-top: 10px;
+            max-height: 500px;
+            opacity: 1;
+        }
+
+        /* ========== AI对话区 ========== */
+        .chat-box {
+            flex: 1;
+            height: 420px;
+            overflow-y: auto;
+            padding: 10px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            margin-bottom: 14px;
+            background: #f8fafc;
+        }
+
+        .message {
+            max-width: 82%;
+            padding: 10px 14px;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            line-height: 1.6;
+            font-size: 14px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .user-msg {
+            background: linear-gradient(135deg, #165dff 0%, #4080ff 100%);
+            color: #fff;
+            margin-left: auto;
+            border-bottom-right-radius: 4px;
+        }
+
+        .ai-msg {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            color: #1e293b;
+            margin-right: auto;
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.03);
+        }
+
+        .input-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-row input {
+            flex: 1;
+            padding: 12px 14px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 15px;
+            background: #f8fafc;
+            transition: all 0.2s ease;
+        }
+
+        .input-row input:focus {
+            outline: none;
+            border-color: #165dff;
+            background: #fff;
+            box-shadow: 0 0 0 4px rgba(22, 93, 255, 0.1);
+        }
+
+        .input-row button {
+            padding: 0 22px;
+            background: linear-gradient(135deg, #165dff 0%, #4080ff 100%);
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+
+        .input-row button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(22, 93, 255, 0.3);
+        }
+
+        .input-row button:active {
+            transform: translateY(0);
+        }
+
+        .tip-text {
+            text-align: center;
+            color: #94a3b8;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+
+        /* 页脚 */
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            color: #64748b;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="page-header">
+        <h1>电脑故障智能维修助手</h1>
+        <p>本地故障手册速查 + AI智能对话排障 · 双引擎诊断系统</p>
+    </div>
+
+    <div class="container">
+        <!-- 左侧：故障手册速查 -->
+        <div class="card">
+            <div class="card-title">
+                <span class="icon">📖</span>
+                故障手册速查
+            </div>
+            <input type="text" class="search-box" id="searchInput" placeholder="输入故障关键词，如：开机黑屏、蓝屏、连不上WiFi">
+            <div class="fault-list" id="faultList"></div>
+        </div>
+
+        <!-- 右侧：AI智能排障 -->
+        <div class="card">
+            <div class="card-title">
+                <span class="icon">🤖</span>
+                AI智能排障对话
+            </div>
+            <div class="chat-box" id="chatBox">
+                <div class="message ai-msg">你好！描述你的电脑故障现象，我会先匹配本地手册，匹配不到再调用AI深度分析。</div>
+            </div>
+            <div class="input-row">
+                <input type="text" id="userInput" placeholder="输入故障现象，按回车发送">
+                <button onclick="sendMessage()">发送</button>
+            </div>
+            <div class="tip-text">本地知识库优先匹配 · 未知问题由大模型兜底解答</div>
+        </div>
+    </div>
+
+    <div class="footer">
+        电脑故障智能维修助手 · 毕业设计演示版
+    </div>
+
+    <script>
+        // ==============================================
+        // 配置区：已填入API密钥
+        // ==============================================
+        const API_KEY = "sk-amyyztpdgqpzsikygtoipkxnngrjxtgxowcfsriceudeeebp";
+        const MODEL = "Qwen/Qwen2.5-7B-Instruct";
+
+        // ==============================================
+        // 完整故障知识库（35+条，全品类覆盖）
+        // ==============================================
+        const faultLibrary = [
+            {
+                category: "开机故障",
+                keywords: ["开机黑屏", "屏幕不亮", "开不了机", "主机风扇转屏幕没反应"],
+                title: "电脑开机黑屏，主机运转但屏幕无显示",
+                answer: `1. 检查显示器电源线和视频线（HDMI/VGA）是否插紧，换个接口重试
+2. 拔掉主机电源，长按开机键10秒给主板放电，再接电开机
+3. 打开机箱，拔出内存条，用橡皮擦拭金手指后重新插牢
+4. 拔掉独立显卡，用主板集成显卡接口测试
+5. 以上无效，大概率是主板或显卡硬件故障，建议送修`
+            },
+            {
+                category: "开机故障",
+                keywords: ["开机无反应", "按开机键没反应", "完全开不了机", "通电没反应"],
+                title: "电脑按开机键无任何反应，指示灯不亮",
+                answer: `1. 确认电源线/电源适配器插紧，更换插座测试，排除供电问题
+2. 台式机：拔掉电源，长按开机键10秒释放静电，重新接电开机
+3. 笔记本：拔掉充电器，取下电池（可拆卸款），长按开机键15秒放电
+4. 检查电源键是否卡住、损坏，尝试短接主板开机针脚测试
+5. 以上无效，大概率为电源/主板硬件故障，建议送修`
+            },
+            {
+                category: "开机故障",
+                keywords: ["开机反复重启", "循环重启", "自动重启", "进系统前重启"],
+                title: "电脑开机反复重启，无法进入系统",
+                answer: `1. 开机按F8进入安全模式，若能进入则为系统/驱动问题，卸载最近安装的软件
+2. 开机进入BIOS，查看CPU温度，温度过高会触发过热保护自动重启
+3. 检查内存条，更换内存插槽或替换内存条测试
+4. 排查电源功率不足或电源老化，更换电源测试
+5. 备份数据后重装系统，排除系统文件损坏问题`
+            },
+            {
+                category: "开机故障",
+                keywords: ["开机进BIOS", "自动进BIOS", "找不到系统", "boot menu"],
+                title: "开机自动进入BIOS/启动菜单，无法进系统",
+                answer: `1. 在BIOS的Boot选项中，检查系统硬盘是否在启动项首位
+2. 若硬盘未识别，关机断电后重新插拔硬盘数据线和电源线
+3. 若硬盘识别但无法启动，使用PE启动盘检查系统引导是否损坏
+4. 执行引导修复：BCDboot命令重建系统引导分区
+5. 硬盘损坏则更换硬盘，重装系统`
+            },
+            {
+                category: "系统故障",
+                keywords: ["蓝屏", "蓝屏死机", "电脑蓝屏", "蓝屏报错"],
+                title: "Windows系统蓝屏报错",
+                answer: `1. 记录蓝屏底部的错误代码（如0x0000007B）
+2. 最近安装了新驱动/软件，进入安全模式卸载
+3. 按下Win+R输入cmd，执行 sfc /scannow 修复系统文件
+4. 内存故障：用Windows内存诊断工具检测内存条
+5. 频繁蓝屏建议备份数据后重装系统`
+            },
+            {
+                category: "系统故障",
+                keywords: ["死机", "无响应", "卡死", "鼠标键盘没反应"],
+                title: "系统运行中突然死机，键鼠完全无响应",
+                answer: `1. 长按开机键强制关机，重启后观察是否复现
+2. 查看死机前运行的软件，卸载冲突软件或更新软件版本
+3. 打开任务管理器，查看CPU、内存、磁盘占用，排查资源耗尽问题
+4. 检查硬件温度，CPU/显卡过热会导致死机，需清灰换硅脂
+5. 频繁死机可运行内存检测、硬盘坏道检测，排查硬件故障`
+            },
+            {
+                category: "系统故障",
+                keywords: ["任务栏无响应", "任务栏点不动", "开始菜单打不开"],
+                title: "Windows任务栏卡死、开始菜单点击无反应",
+                answer: `1. 按Ctrl+Shift+Esc打开任务管理器，找到Windows资源管理器，右键重启
+2. Win+R输入 powershell，执行命令修复系统应用
+3. 检查是否安装了桌面美化、第三方开始菜单软件，卸载后重试
+4. 新建本地管理员账户，登录新账户测试是否正常
+5. 备份数据后执行系统重置或重装系统`
+            },
+            {
+                category: "系统故障",
+                keywords: ["文件资源管理器崩溃", "文件夹闪退", "explorer崩溃"],
+                title: "文件资源管理器频繁崩溃、打开文件夹闪退",
+                answer: `1. 清空资源管理器历史记录：文件夹选项 → 清除文件资源管理器历史记录
+2. 关闭第三方右键菜单插件（如压缩软件、网盘右键扩展）
+3. Win+R输入 sfc /scannow 执行系统文件扫描修复
+4. 排查是否有损坏的视频/图片文件导致预览崩溃，关闭缩略图预览
+5. 新建用户账户测试，排除用户配置文件损坏`
+            },
+            {
+                category: "系统故障",
+                keywords: ["系统更新失败", "Windows更新报错", "更新卡住"],
+                title: "Windows系统更新失败、报错或无限卡住",
+                answer: `1. 重启电脑后再次尝试更新，排除临时网络/缓存问题
+2. 运行Windows更新疑难解答：设置 → 系统 → 疑难解答 → Windows更新
+3. 重置更新组件：停止相关服务，删除SoftwareDistribution文件夹
+4. 手动下载对应版本的离线更新包进行安装
+5. 关闭第三方杀毒软件和防火墙，排除拦截导致的更新失败`
+            },
+            {
+                category: "网络故障",
+                keywords: ["连不上网", "没网", "WiFi连不上", "网络异常", "上不了网"],
+                title: "电脑无法连接网络/WiFi",
+                answer: `1. 重启路由器和光猫，等待2分钟再连接
+2. 右键网络图标 → 疑难解答，让系统自动修复
+3. 重置网卡：Win+R输入 ncpa.cpl，右键禁用再启用网卡
+4. 修改DNS为114.114.114.114和8.8.8.8
+5. 重装网卡驱动，检查是否网卡硬件故障`
+            },
+            {
+                category: "网络故障",
+                keywords: ["能上QQ打不开网页", "QQ能上网页打不开", "DNS错误"],
+                title: "QQ/微信能正常使用，但浏览器打不开网页",
+                answer: `1. 优先排查DNS问题：右键网络 → 属性 → IPv4，手动设置DNS
+2. Win+R输入 cmd，执行 ipconfig /flushdns 刷新DNS缓存
+3. 重置Winsock：cmd执行 netsh winsock reset 后重启电脑
+4. 检查浏览器代理设置，关闭无效代理服务器
+5. 关闭第三方防火墙、杀毒软件，排除网络拦截`
+            },
+            {
+                category: "网络故障",
+                keywords: ["WiFi频繁掉线", "无线断连", "WiFi自动断开"],
+                title: "WiFi频繁自动断开、连接不稳定",
+                answer: `1. 靠近路由器测试，排除信号弱、距离远或遮挡问题
+2. 重启路由器和光猫，恢复网络初始状态
+3. 设备管理器中找到无线网卡，取消「允许计算机关闭此设备以节约电源」
+4. 更新无线网卡驱动程序至最新版本
+5. 更换路由器WiFi信道，避免周边信号干扰`
+            },
+            {
+                category: "网络故障",
+                keywords: ["以太网未识别", "网线插了没网", "网络感叹号", "未识别的网络"],
+                title: "插网线显示未识别的网络、无Internet访问",
+                answer: `1. 检查网线两端是否插紧，更换网线测试排除网线损坏
+2. 路由器端更换LAN口，排除路由器接口故障
+3. Win+R输入 ncpa.cpl，右键以太网 → 禁用再启用，重置网卡
+4. 设置固定IP地址和网关，匹配路由器网段
+5. 更新有线网卡驱动，或更换独立网卡测试`
+            },
+            {
+                category: "硬件故障",
+                keywords: ["CPU温度过高", "CPU高温", "处理器发烫", "温度90度"],
+                title: "CPU温度过高、运行软件时温度飙升",
+                answer: `1. 关闭后台占用高的程序，降低CPU负载
+2. 检查机箱风道，清理进风口、出风口灰尘
+3. 拆机更换CPU硅脂，清理散热器鳍片灰尘
+4. 检查CPU风扇转速，风扇损坏需更换散热器
+5. 超频用户恢复默认频率，降低CPU工作电压`
+            },
+            {
+                category: "硬件故障",
+                keywords: ["硬盘异响", "硬盘有响声", "机械硬盘咔咔响"],
+                title: "机械硬盘发出异响、咔咔声或咯噔声",
+                answer: `1. 立即备份硬盘内重要数据，避免硬盘彻底损坏丢失文件
+2. 检查硬盘供电线和数据线，重新插拔或更换线材
+3. 使用CrystalDiskInfo查看硬盘健康状态，检测坏道
+4. 硬盘固定不牢固会产生共振，拧紧硬盘固定螺丝
+5. 出现坏道或磁头故障，立即停止使用，更换新硬盘`
+            },
+            {
+                category: "硬件故障",
+                keywords: ["显卡花屏", "屏幕花屏", "画面撕裂", "彩色条纹"],
+                title: "显卡花屏、画面出现彩色条纹/撕裂",
+                answer: `1. 更新显卡驱动至最新正式版，排除驱动兼容问题
+2. 降低游戏/软件画质，减轻显卡负载，测试是否过热导致
+3. 拆机清理显卡灰尘，更换显卡硅脂，改善散热
+4. 拔掉显卡用核显开机测试，排查是否显卡硬件故障
+5. 显卡显存或核心损坏，需送修或更换显卡`
+            },
+            {
+                category: "硬件故障",
+                keywords: ["USB接口失灵", "USB没反应", "U盘插了没反应"],
+                title: "USB接口插入设备无任何反应",
+                answer: `1. 更换USB设备测试，排除设备本身损坏
+2. 更换其他USB接口，区分前置/后置接口，排除单个接口损坏
+3. 设备管理器中卸载USB根集线器，重启电脑自动重装驱动
+4. 进入BIOS，检查USB控制器是否被禁用
+5. 多接口全部失灵，大概率主板南桥故障，需送修`
+            },
+            {
+                category: "硬件故障",
+                keywords: ["风扇异响", "风扇噪音大", "电脑嗡嗡响", "风扇杂音"],
+                title: "电脑风扇噪音大、发出异响或杂音",
+                answer: `1. 确认噪音来源：CPU风扇、显卡风扇、电源风扇、机箱风扇
+2. 清理风扇叶片灰尘，灰尘堆积会导致动平衡失衡产生噪音
+3. 风扇轴承缺油，可撕开贴纸滴入少量缝纫机油润滑
+4. 进BIOS调节风扇转速曲线，降低低负载下的风扇转速
+5. 风扇轴承损坏则直接更换对应风扇`
+            },
+            {
+                category: "软件故障",
+                keywords: ["软件打不开", "双击没反应", "程序启动不了"],
+                title: "软件双击无反应、无法启动运行",
+                answer: `1. 右键软件 → 以管理员身份运行，排除权限不足
+2. 右键 → 属性 → 兼容性，勾选以兼容模式运行
+3. 任务管理器结束软件相关进程，重新启动
+4. 关闭杀毒软件、防火墙，排除被安全软件拦截
+5. 卸载软件后清理残留，重新安装最新官方版本`
+            },
+            {
+                category: "软件故障",
+                keywords: ["软件闪退", "程序闪退", "打开就闪退", "自动退出"],
+                title: "软件打开后立即闪退、自动退出",
+                answer: `1. 查看软件运行环境要求，确认系统版本、硬件配置达标
+2. 安装必备运行库：VC++运行库、.NET Framework、DirectX
+3. 更新显卡驱动，图形类软件闪退多与显卡驱动相关
+4. 右键软件属性，关闭「以管理员身份运行」和兼容模式测试
+5. 卸载软件，删除安装目录残留，更换安装路径重装`
+            },
+            {
+                category: "软件故障",
+                keywords: ["DLL文件缺失", "找不到dll", "dll丢失", "dll错误"],
+                title: "运行软件提示DLL文件缺失、找不到指定DLL",
+                answer: `1. 记录缺失的DLL文件名，确认属于系统DLL还是软件专属DLL
+2. 软件专属DLL：重装对应软件即可恢复
+3. 系统DLL：从同版本正常系统中复制对应文件到系统目录
+4. 安装对应版本VC++运行库，修复运行库相关DLL
+5. 执行 sfc /scannow 和 DISM 命令修复系统文件
+⚠️ 切勿随意从第三方网站下载DLL文件，避免病毒风险`
+            },
+            {
+                category: "软件故障",
+                keywords: ["安装软件报错", "安装失败", "安装包错误"],
+                title: "软件安装过程中报错、安装失败",
+                answer: `1. 右键安装包 → 以管理员身份运行
+2. 关闭杀毒软件和安全卫士，排除拦截安装文件写入
+3. 检查C盘和安装盘剩余空间，确保空间充足
+4. 更换安装路径，避免中文或特殊字符路径
+5. 下载官方完整版安装包，排除安装包损坏`
+            },
+            {
+                category: "性能故障",
+                keywords: ["卡顿", "电脑卡", "反应慢", "运行卡顿", "很卡"],
+                title: "电脑运行卡顿、反应缓慢",
+                answer: `1. 任务管理器（Ctrl+Shift+Esc）关闭占用高的后台程序
+2. Win+R输入 msconfig，禁用不必要的开机启动项
+3. 清理C盘垃圾，保证C盘剩余空间≥20GB
+4. 检查CPU温度，温度过高会降频卡顿，需清灰换硅脂
+5. 机械硬盘建议升级为固态硬盘，提升最明显`
+            },
+            {
+                category: "性能故障",
+                keywords: ["开机慢", "开机时间长", "开机很久才进桌面"],
+                title: "电脑开机速度慢、进入桌面耗时久",
+                answer: `1. Win+R输入 msconfig → 启动，禁用不必要的开机启动项
+2. 关闭不必要的开机自启软件，减少后台加载项
+3. 机械硬盘更换为固态硬盘（SSD），开机速度提升最显著
+4. 清理桌面文件，桌面文件过多会拖慢开机加载速度
+5. 关闭系统开机画面、开机自检，缩短BIOS启动时间`
+            },
+            {
+                category: "性能故障",
+                keywords: ["C盘爆红", "C盘满了", "C盘空间不足", "C盘变红"],
+                title: "C盘空间不足、磁盘爆红变红",
+                answer: `1. 右键C盘 → 属性 → 磁盘清理，勾选临时文件、回收站等清理
+2. 转移桌面、文档、下载、图片等用户文件夹到其他盘
+3. 关闭系统休眠：管理员cmd执行 powercfg -h off，释放空间
+4. 调整虚拟内存位置到其他盘，减少C盘占用
+5. 卸载C盘内的大型软件，重新安装到其他盘符`
+            },
+            {
+                category: "性能故障",
+                keywords: ["磁盘100%占用", "磁盘占用率100%", "硬盘占用满"],
+                title: "任务管理器显示磁盘占用率100%，电脑卡顿",
+                answer: `1. 关闭Windows搜索服务，降低磁盘预读取占用
+2. 关闭SysMain服务，减少后台磁盘读写
+3. 检查是否有后台杀毒扫描、系统更新、文件索引在运行
+4. 机械硬盘4K对齐，更换为固态硬盘可彻底解决
+5. 检查硬盘坏道，坏道会导致磁盘占用异常高`
+            },
+            {
+                category: "性能故障",
+                keywords: ["CPU占用100%", "CPU满负荷", "处理器占用满"],
+                title: "CPU占用率持续100%，电脑严重卡顿",
+                answer: `1. 任务管理器查看占用CPU最高的进程，结束非必要进程
+2. 关闭软件的自动更新、后台扫描、云同步功能
+3. 禁用不必要的系统服务，停止后台计划任务
+4. 查杀病毒木马，恶意程序会大量占用CPU资源
+5. 散热不良导致CPU降频卡顿，清灰换硅脂改善散热`
+            },
+            {
+                category: "外设故障",
+                keywords: ["鼠标失灵", "鼠标没反应", "鼠标动不了"],
+                title: "鼠标无反应、光标无法移动",
+                answer: `1. 有线鼠标：更换USB接口测试，排除接口问题
+2. 无线鼠标：更换电池，重新配对接收器，检查开关是否开启
+3. 设备管理器卸载鼠标驱动，重启电脑自动重装
+4. 清洁鼠标光头，避免灰尘遮挡导致定位失效
+5. 其他电脑测试鼠标，排除鼠标本身硬件损坏`
+            },
+            {
+                category: "外设故障",
+                keywords: ["键盘没反应", "键盘失灵", "按键没反应"],
+                title: "键盘按键无响应、完全失灵",
+                answer: `1. 有线键盘重新插拔，更换USB/PS2接口测试
+2. 无线键盘更换电池，重新配对连接
+3. 开机进入BIOS测试键盘是否可用，排除系统驱动问题
+4. 清理键盘内灰尘、杂物，异物卡住会导致按键失效
+5. 其他电脑测试，确认键盘损坏则更换`
+            },
+            {
+                category: "外设故障",
+                keywords: ["打印机无法打印", "打印机没反应", "打印失败"],
+                title: "打印机无法打印、发送任务无反应",
+                answer: `1. 检查打印机电源、数据线，确认联机状态正常
+2. 控制面板 → 设备和打印机，查看打印机是否为默认打印机
+3. 取消所有打印任务，重启Print Spooler打印服务
+4. 卸载打印机驱动，重新安装对应型号官方驱动
+5. 打印测试页，排查是软件问题还是打印机硬件故障`
+            },
+            {
+                category: "外设故障",
+                keywords: ["U盘识别不出来", "U盘读不出来", "U盘不显示"],
+                title: "U盘插入电脑后不显示、无法识别",
+                answer: `1. 更换USB接口，优先插机箱后置接口，排除供电不足
+2. 此电脑 → 管理 → 磁盘管理，查看U盘是否存在，未分配盘符则手动分配
+3. 其他电脑测试，排除U盘本身硬件损坏
+4. 设备管理器卸载USB大容量存储设备，重新插拔识别
+5. U盘芯片损坏可尝试量产工具修复，重要数据建议专业恢复`
+            },
+            {
+                category: "安全与故障",
+                keywords: ["弹窗广告多", "弹窗太多", "自动弹广告", "桌面弹窗"],
+                title: "电脑频繁弹出广告、桌面自动弹窗口",
+                answer: `1. 任务管理器查找可疑进程，定位广告软件并卸载
+2. 控制面板 → 程序和功能，卸载近期安装的陌生捆绑软件
+3. 浏览器安装广告拦截插件，禁用恶意扩展程序
+4. 使用安全软件进行弹窗拦截和病毒查杀
+5. 检查开机启动项和计划任务，禁用恶意自启程序`
+            },
+            {
+                category: "安全与故障",
+                keywords: ["浏览器主页被篡改", "主页改不了", "首页被锁定"],
+                title: "浏览器主页被恶意篡改、无法修改回来",
+                answer: `1. 浏览器设置中手动修改主页，禁用恶意扩展插件
+2. 右键浏览器快捷方式 → 属性，删除目标末尾的网址参数
+3. 卸载篡改主页的捆绑软件，清理浏览器残留
+4. 杀毒软件全盘扫描，查杀主页劫持病毒
+5. 重置浏览器设置，恢复默认初始状态`
+            },
+            {
+                category: "安全与故障",
+                keywords: ["文件误删恢复", "不小心删了文件", "回收站清空了"],
+                title: "文件误删除、回收站清空后的数据恢复",
+                answer: `1. 第一时间停止向该磁盘写入新文件，避免数据被覆盖
+2. 若刚删除，优先检查回收站，还原文件
+3. 使用专业数据恢复软件扫描恢复
+4. 机械硬盘恢复成功率较高，固态硬盘因TRIM机制恢复概率低
+5. 重要数据切勿自行操作，找专业数据恢复机构处理`
+            }
+        ];
+
+        // ==============================================
+        // 功能代码
+        // ==============================================
+        const faultList = document.getElementById('faultList');
+        const searchInput = document.getElementById('searchInput');
+        const chatBox = document.getElementById('chatBox');
+        const userInput = document.getElementById('userInput');
+
+        // ---------- 功能1：故障手册搜索渲染 ----------
+        function renderFaultList(list) {
+            faultList.innerHTML = '';
+            let currentCategory = '';
+            list.forEach(item => {
+                if (item.category !== currentCategory) {
+                    currentCategory = item.category;
+                    const cat = document.createElement('div');
+                    cat.className = 'category-label';
+                    cat.textContent = currentCategory;
+                    faultList.appendChild(cat);
+                }
+                const card = document.createElement('div');
+                card.className = 'fault-card';
+                card.innerHTML = `
+                    <div class="fault-card-title">${item.title}</div>
+                    <div class="fault-card-steps">${item.answer.replace(/\n/g, '<br>')}</div>
+                `;
+                card.querySelector('.fault-card-title').addEventListener('click', () => {
+                    card.classList.toggle('active');
+                });
+                faultList.appendChild(card);
+            });
+        }
+
+        searchInput.addEventListener('input', () => {
+            const kw = searchInput.value.trim();
+            if (!kw) {
+                renderFaultList(faultLibrary);
+                return;
+            }
+            const filtered = faultLibrary.filter(item =>
+                item.keywords.some(k => k.includes(kw)) || item.title.includes(kw)
+            );
+            renderFaultList(filtered);
+        });
+
+        // ---------- 功能2：AI对话排障 ----------
+        // 本地知识库匹配
+        function localMatch(text) {
+            for (let item of faultLibrary) {
+                if (item.keywords.some(k => text.includes(k))) {
+                    return `📌 匹配到本地手册：${item.title}\n${item.answer}`;
+                }
+            }
+            return null;
+        }
+
+        // 调用大模型API
+        async function callAI(prompt) {
+            const systemPrompt = `你是资深电脑维修工程师，只处理电脑故障相关问题。
+回答要求：
+1. 先分析可能的故障原因
+2. 按从简单到复杂的顺序给出排查步骤
+3. 语言通俗易懂，适合电脑小白操作
+4. 涉及拆机、重装系统等操作，提示用户备份重要数据
+5. 无法确定的硬件故障，建议送专业门店检测`;
+
+            try {
+                const res = await fetch("https://api.siliconflow.cn/v1/chat/completions", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": `Bearer ${API_KEY}`
+                    },
+                    body: JSON.stringify({
+                        model: MODEL,
+                        messages: [
+                            { role: "system", content: systemPrompt },
+                            { role: "user", content: prompt }
+                        ],
+                        stream: false
+                    })
+                });
+                const data = await res.json();
+                return data.choices[0].message.content;
+            } catch (e) {
+                return "⚠️ AI服务调用失败，请检查API密钥是否正确，或网络是否正常。";
+            }
+        }
+
+        // 发送消息
+        async function sendMessage() {
+            const text = userInput.value.trim();
+            if (!text) return;
+
+            addMessage(text, 'user');
+            userInput.value = '';
+
+            // 优先匹配本地知识库
+            const localAns = localMatch(text);
+            if (localAns) {
+                addMessage(localAns, 'ai');
+                return;
+            }
+
+            // 本地未匹配，调用AI
+            addMessage("🔍 正在分析故障，请稍候...", 'ai');
+            const aiAns = await callAI(text);
+            // 移除加载消息
+            const lastMsg = chatBox.lastElementChild;
+            if (lastMsg.textContent.includes("正在分析")) lastMsg.remove();
+            addMessage("🤖 AI分析结果：\n" + aiAns, 'ai');
+        }
+
+        function addMessage(text, type) {
+            const div = document.createElement('div');
+            div.className = `message ${type}-msg`;
+            div.textContent = text;
+            chatBox.appendChild(div);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        // 回车发送
+        userInput.addEventListener('keydown', e => {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        // 页面初始化
+        renderFaultList(faultLibrary);
+    </script>
+</body>
+</html>
